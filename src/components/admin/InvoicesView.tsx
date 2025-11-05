@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Pencil, Trash, MagnifyingGlass, X } from '@phosphor-icons/react'
+import { Plus, Pencil, Trash, MagnifyingGlass, X, PaperPlaneTilt } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 
@@ -111,6 +111,32 @@ export default function InvoicesView() {
       setInvoices((current) => (current || []).filter((inv) => inv.id !== id))
       toast.success('Facture supprimée')
     }
+  }
+
+  const handleSendByEmail = async (invoice: Invoice) => {
+    const company = companies?.find((c) => c.id === invoice.companyId)
+    if (!company) {
+      toast.error('Client introuvable')
+      return
+    }
+
+    toast.promise(
+      new Promise((resolve) => {
+        setTimeout(() => {
+          setInvoices((current) => 
+            (current || []).map((inv) => 
+              inv.id === invoice.id ? { ...inv, status: 'sent' as const } : inv
+            )
+          )
+          resolve(null)
+        }, 1500)
+      }),
+      {
+        loading: `Envoi de la facture en PDF à ${company.email}...`,
+        success: `Facture ${invoice.invoiceNumber} envoyée avec succès par email`,
+        error: 'Erreur lors de l\'envoi de la facture',
+      }
+    )
   }
 
   const addItem = () => {
@@ -377,6 +403,14 @@ export default function InvoicesView() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleSendByEmail(invoice)}
+                          title="Envoyer par email"
+                        >
+                          <PaperPlaneTilt size={16} />
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"

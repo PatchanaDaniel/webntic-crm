@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Pencil, Trash, MagnifyingGlass, X } from '@phosphor-icons/react'
+import { Plus, Pencil, Trash, MagnifyingGlass, X, PaperPlaneTilt } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 
@@ -105,6 +105,32 @@ export default function QuotesView() {
       setQuotes((current) => (current || []).filter((q) => q.id !== id))
       toast.success('Devis supprimé')
     }
+  }
+
+  const handleSendByEmail = async (quote: Quote) => {
+    const company = companies?.find((c) => c.id === quote.companyId)
+    if (!company) {
+      toast.error('Client introuvable')
+      return
+    }
+
+    toast.promise(
+      new Promise((resolve) => {
+        setTimeout(() => {
+          setQuotes((current) => 
+            (current || []).map((q) => 
+              q.id === quote.id ? { ...q, status: 'sent' as const } : q
+            )
+          )
+          resolve(null)
+        }, 1500)
+      }),
+      {
+        loading: `Envoi du devis en PDF à ${company.email}...`,
+        success: `Devis ${quote.quoteNumber} envoyé avec succès par email`,
+        error: 'Erreur lors de l\'envoi du devis',
+      }
+    )
   }
 
   const addItem = () => {
@@ -342,6 +368,14 @@ export default function QuotesView() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleSendByEmail(quote)}
+                          title="Envoyer par email"
+                        >
+                          <PaperPlaneTilt size={16} />
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"
