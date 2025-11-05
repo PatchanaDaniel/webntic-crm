@@ -1,201 +1,435 @@
-# 📧 Backend API d'Envoi d'Emails - Webntic CRM
+# 📧 Backend Email Server - Webntic CRM
 
-Ce dossier contient un exemple de serveur backend Node.js/Express pour activer l'envoi réel d'emails depuis l'application Webntic CRM.
+Serveur Node.js/Express pour l'envoi d'emails via SMTP avec fonctionnalités avancées.
 
-## 🚀 Installation Rapide
+## 🚀 Démarrage Rapide
 
-1. **Installer les dépendances**
-   ```bash
-   cd backend-example
-   npm install
-   ```
+### 1. Installation
 
-2. **Configurer l'environnement** (optionnel)
-   ```bash
-   cp .env.example .env
-   # Éditez .env si besoin (le port par défaut est 3001)
-   ```
+```bash
+cd backend-example
+npm install
+```
 
-3. **Démarrer le serveur**
-   ```bash
-   npm start
-   # Ou en mode développement avec auto-reload :
-   npm run dev
-   ```
+### 2. Configuration (Optionnel)
 
-4. **Vérifier le fonctionnement**
-   ```bash
-   curl http://localhost:3001/api/health
-   # Devrait répondre : {"status":"OK","message":"API d'envoi d'emails opérationnelle"}
-   ```
+Créez un fichier `.env` pour personnaliser le port :
+
+```env
+PORT=3001
+```
+
+### 3. Lancement
+
+```bash
+npm start
+```
+
+Le serveur démarre sur `http://localhost:3001`
+
+## 📡 Endpoints API
+
+### `POST /api/send-email`
+
+Envoie un email unique via SMTP.
+
+**Requête :**
+```json
+{
+  "from": {
+    "email": "noreply@example.com",
+    "name": "Webntic CRM"
+  },
+  "to": "client@example.com",
+  "subject": "Nouveau devis",
+  "html": "<html>...</html>",
+  "smtp": {
+    "host": "smtp.gmail.com",
+    "port": 587,
+    "secure": false,
+    "username": "your-email@gmail.com",
+    "password": "your-app-password"
+  }
+}
+```
+
+**Réponse :**
+```json
+{
+  "success": true,
+  "messageId": "<abc123@gmail.com>",
+  "message": "Email envoyé avec succès",
+  "attempt": 1
+}
+```
+
+**Fonctionnalités :**
+- ✅ Validation des emails
+- ✅ Retry automatique (3 tentatives max)
+- ✅ Backoff exponentiel entre tentatives
+- ✅ Timeouts configurables
+- ✅ Messages d'erreur détaillés
+
+### `POST /api/send-bulk-email`
+
+Envoie plusieurs emails en lot (max 100).
+
+**Requête :**
+```json
+{
+  "emails": [
+    {
+      "from": { "email": "...", "name": "..." },
+      "to": "client1@example.com",
+      "subject": "...",
+      "html": "...",
+      "smtp": { ... }
+    },
+    {
+      "from": { "email": "...", "name": "..." },
+      "to": "client2@example.com",
+      "subject": "...",
+      "html": "...",
+      "smtp": { ... }
+    }
+  ]
+}
+```
+
+**Réponse :**
+```json
+{
+  "success": true,
+  "total": 2,
+  "successful": 2,
+  "failed": 0,
+  "results": [
+    { "to": "client1@example.com", "success": true, "messageId": "..." },
+    { "to": "client2@example.com", "success": true, "messageId": "..." }
+  ]
+}
+```
+
+**Fonctionnalités :**
+- ✅ Max 100 emails par requête
+- ✅ Délai de 100ms entre envois
+- ✅ Retry individuel par email (2 tentatives)
+- ✅ Rapport détaillé par email
+
+### `POST /api/test-smtp`
+
+Teste la connexion SMTP sans envoyer d'email.
+
+**Requête :**
+```json
+{
+  "smtp": {
+    "host": "smtp.gmail.com",
+    "port": 587,
+    "secure": false,
+    "username": "your-email@gmail.com",
+    "password": "your-app-password"
+  }
+}
+```
+
+**Réponse :**
+```json
+{
+  "success": true,
+  "message": "Connexion SMTP réussie"
+}
+```
+
+### `GET /api/email-history?limit=100`
+
+Récupère l'historique des emails envoyés.
+
+**Réponse :**
+```json
+{
+  "success": true,
+  "history": [
+    {
+      "timestamp": "2024-01-15T10:30:00.000Z",
+      "to": "client@example.com",
+      "subject": "Nouveau devis",
+      "status": "success",
+      "messageId": "<abc123@gmail.com>"
+    }
+  ],
+  "total": 42
+}
+```
+
+**Paramètres :**
+- `limit` : Nombre max d'éléments (défaut: 100)
+
+### `GET /api/email-stats`
+
+Récupère les statistiques d'envoi.
+
+**Réponse :**
+```json
+{
+  "success": true,
+  "stats": {
+    "total": 156,
+    "last24h": 23,
+    "successful": 148,
+    "failed": 8,
+    "queueSize": 0,
+    "rateLimitActive": 2
+  }
+}
+```
+
+### `GET /api/health`
+
+Vérifie l'état du serveur.
+
+**Réponse :**
+```json
+{
+  "status": "OK",
+  "message": "API d'envoi d'emails opérationnelle",
+  "uptime": 3600.5,
+  "memory": {
+    "rss": 45678912,
+    "heapTotal": 12345678,
+    "heapUsed": 9876543
+  },
+  "timestamp": "2024-01-15T10:30:00.000Z"
+}
+```
+
+## 🔒 Sécurité & Limites
+
+### Rate Limiting
+
+- **Limite** : 50 emails par minute par compte SMTP
+- **Fenêtre** : 60 secondes glissantes
+- **Réponse** : HTTP 429 si dépassé
+
+### Validation
+
+- ✅ Format email (regex)
+- ✅ Paramètres requis
+- ✅ Taille des requêtes (max 10MB)
+- ✅ Limite bulk (100 emails max)
+
+### Gestion d'Erreurs
+
+Codes d'erreur SMTP détectés :
+
+- `EAUTH` : Authentification échouée
+- `ECONNECTION` / `ECONNREFUSED` : Connexion impossible
+- `ETIMEDOUT` / `ESOCKET` : Timeout
+- `EENVELOPE` : Email invalide
+- `550` : Email refusé
+
+## 📊 Monitoring
+
+### Historique
+
+- Stocké en mémoire (max 1000 emails)
+- Réinitialisé au redémarrage
+- Inclut succès et échecs
+
+### Statistiques
+
+- Total emails envoyés
+- Emails dernières 24h
+- Taux de succès/échec
+- File d'attente actuelle
+- Rate limits actifs
 
 ## ⚙️ Configuration SMTP
 
-Vous avez **deux options** pour configurer le SMTP :
-
-### Option 1 : Configuration via l'Interface Web (Recommandé)
-✅ Plus flexible et facile à modifier
-✅ Pas besoin de redémarrer le serveur
-✅ Configuré dans : **Réglages → SMTP & Rappels**
-
-L'application envoie automatiquement les paramètres SMTP avec chaque requête d'envoi.
-
-### Option 2 : Configuration Serveur (Avancé)
-Si vous voulez forcer certains paramètres côté serveur, modifiez `server.js` :
+### Gmail
 
 ```javascript
-// Remplacer les paramètres SMTP reçus par des valeurs fixes
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: process.env.SMTP_PORT,
-  secure: process.env.SMTP_SECURE === 'true',
-  auth: {
-    user: process.env.SMTP_USERNAME,
-    pass: process.env.SMTP_PASSWORD,
-  },
-});
+{
+  "host": "smtp.gmail.com",
+  "port": 587,
+  "secure": false,
+  "username": "your-email@gmail.com",
+  "password": "app-password" // Pas votre mot de passe normal !
+}
 ```
 
-## 📝 Configuration SMTP Populaires
-
-### Gmail
-```
-Host: smtp.gmail.com
-Port: 587
-Secure: false (STARTTLS)
-Username: votre-email@gmail.com
-Password: Mot de passe d'application (pas votre mot de passe Gmail)
-```
-⚠️ **Important** : Activez l'authentification à 2 facteurs et créez un [mot de passe d'application](https://support.google.com/accounts/answer/185833)
+**Important Gmail :**
+1. Activez l'authentification à 2 facteurs
+2. Créez un [mot de passe d'application](https://support.google.com/accounts/answer/185833)
+3. Utilisez ce mot de passe d'app (pas votre mot de passe Gmail)
 
 ### Outlook / Office 365
-```
-Host: smtp.office365.com
-Port: 587
-Secure: false
-Username: votre-email@outlook.com
-Password: Votre mot de passe
-```
 
-### Mailgun
-```
-Host: smtp.mailgun.org
-Port: 587
-Secure: false
-Username: Votre username Mailgun
-Password: Votre password Mailgun
+```javascript
+{
+  "host": "smtp.office365.com",
+  "port": 587,
+  "secure": false,
+  "username": "your-email@outlook.com",
+  "password": "your-password"
+}
 ```
 
 ### SendGrid
+
+```javascript
+{
+  "host": "smtp.sendgrid.net",
+  "port": 587,
+  "secure": false,
+  "username": "apikey",
+  "password": "SG.your-api-key"
+}
 ```
-Host: smtp.sendgrid.net
-Port: 587
-Secure: false
-Username: apikey
-Password: Votre clé API SendGrid
+
+**Avantages SendGrid :**
+- 100 emails/jour gratuits
+- Excellente délivrabilité
+- Pas de configuration 2FA
+
+### Mailgun
+
+```javascript
+{
+  "host": "smtp.mailgun.org",
+  "port": 587,
+  "secure": false,
+  "username": "postmaster@your-domain.mailgun.org",
+  "password": "your-smtp-password"
+}
 ```
 
-## 🔒 Sécurité
+**Avantages Mailgun :**
+- 5000 emails/mois gratuits
+- Analytics intégrés
+- API REST disponible
 
-- ✅ Le serveur valide les paramètres SMTP avant envoi
-- ✅ Les erreurs d'authentification sont détectées et signalées
-- ✅ CORS activé pour permettre les requêtes depuis l'application
-- ⚠️ En production, configurez CORS pour autoriser uniquement votre domaine :
-  ```javascript
-  app.use(cors({
-    origin: 'https://votre-domaine.com'
-  }));
-  ```
+## 🔧 Timeouts & Retry
 
-## 🧪 Test Manuel de l'API
+### Timeouts SMTP
 
-Vous pouvez tester l'API avec curl ou Postman :
+```javascript
+{
+  connectionTimeout: 10000,  // 10 secondes
+  greetingTimeout: 5000,     // 5 secondes
+  socketTimeout: 20000       // 20 secondes
+}
+```
+
+### Stratégie de Retry
+
+- **Tentatives** : 3 max (endpoint simple), 2 max (bulk)
+- **Délai** : Backoff exponentiel
+  - Tentative 2 : 1 seconde
+  - Tentative 3 : 2 secondes
+  - Max : 5 secondes
+
+## 🛠️ Développement
+
+### Mode Dev avec Auto-Reload
 
 ```bash
-curl -X POST http://localhost:3001/api/send-email \
+npm install -g nodemon  # Installation globale
+npm run dev             # Démarre avec nodemon
+```
+
+### Tests Manuel
+
+```bash
+# Test de santé
+curl http://localhost:3001/api/health
+
+# Test SMTP
+curl -X POST http://localhost:3001/api/test-smtp \
   -H "Content-Type: application/json" \
   -d '{
-    "from": {
-      "email": "noreply@webntic.com",
-      "name": "Webntic CRM"
-    },
-    "to": "destinataire@example.com",
-    "subject": "Test Email",
-    "html": "<h1>Test</h1><p>Email de test</p>",
     "smtp": {
       "host": "smtp.gmail.com",
       "port": 587,
       "secure": false,
-      "username": "votre-email@gmail.com",
-      "password": "votre-mot-de-passe-app"
+      "username": "your-email@gmail.com",
+      "password": "your-app-password"
     }
   }'
+
+# Historique
+curl http://localhost:3001/api/email-history?limit=10
+
+# Stats
+curl http://localhost:3001/api/email-stats
 ```
 
-## 📦 Déploiement en Production
+## 📝 Logs
 
-### Option 1 : VPS/Serveur Dédié
-```bash
-# Sur votre serveur
-git clone <votre-repo>
-cd backend-example
-npm install --production
-npm start
+Le serveur affiche des logs détaillés :
+
+```
+🚀 Serveur backend démarré sur le port 3001
+📧 Endpoints disponibles:
+   POST http://localhost:3001/api/send-email
+   POST http://localhost:3001/api/send-bulk-email
+   POST http://localhost:3001/api/test-smtp
+   GET  http://localhost:3001/api/email-history
+   GET  http://localhost:3001/api/email-stats
+   GET  http://localhost:3001/api/health
+💚 Serveur prêt à envoyer des emails!
+
+📧 Tentative 1/3: Envoi email vers client@example.com
+✅ Email envoyé avec succès (tentative 1): <abc123@gmail.com>
+
+❌ Tentative 1/3 échouée: Authentication failed
+⏳ Nouvelle tentative dans 1000ms...
 ```
 
-### Option 2 : Heroku
-```bash
-heroku create webntic-crm-email-api
-git subtree push --prefix backend-example heroku main
+## 🚨 Dépannage
+
+### "EAUTH" - Authentification échouée
+
+- Vérifiez username et password
+- Gmail : utilisez un mot de passe d'application
+- Outlook : vérifiez que le compte n'est pas bloqué
+
+### "ECONNECTION" - Connexion impossible
+
+- Vérifiez host et port
+- Vérifiez votre pare-feu
+- Certains FAI bloquent le port 25
+
+### "ETIMEDOUT" - Timeout
+
+- Serveur SMTP surchargé ou lent
+- Augmentez les timeouts si nécessaire
+- Vérifiez votre connexion Internet
+
+### Rate Limit Dépassé
+
+- Attendez 1 minute
+- Réduisez la fréquence d'envoi
+- Utilisez l'endpoint bulk pour optimiser
+
+## 📚 Dépendances
+
+```json
+{
+  "express": "^4.18.2",      // Framework web
+  "nodemailer": "^6.9.7",    // Client SMTP
+  "cors": "^2.8.5",          // Cross-Origin Resource Sharing
+  "dotenv": "^16.3.1"        // Variables d'environnement
+}
 ```
 
-### Option 3 : Docker
-```dockerfile
-FROM node:18-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm install --production
-COPY . .
-EXPOSE 3001
-CMD ["npm", "start"]
-```
-
-### Option 4 : Serverless (AWS Lambda, Vercel, etc.)
-Adaptez le code pour fonctionner en serverless function.
-
-## 🐛 Dépannage
-
-### "EAUTH - Authentication failed"
-❌ Identifiants SMTP incorrects
-✅ Vérifiez username et password
-✅ Pour Gmail, utilisez un mot de passe d'application
-
-### "ECONNECTION - Cannot connect"
-❌ Impossible de se connecter au serveur SMTP
-✅ Vérifiez le host et le port
-✅ Vérifiez votre pare-feu
-
-### "CORS error"
-❌ Le navigateur bloque la requête
-✅ Vérifiez que CORS est activé dans server.js
-✅ Vérifiez que le serveur est bien démarré
-
-### "API d'envoi d'email non disponible"
-❌ Le frontend ne peut pas joindre le backend
-✅ Vérifiez que le serveur tourne sur le port 3001
-✅ Vérifiez l'URL dans `src/lib/email-service.ts`
-
-## 📚 En Savoir Plus
+## 🔗 Ressources
 
 - [Documentation Nodemailer](https://nodemailer.com/)
-- [Guide Gmail SMTP](https://support.google.com/a/answer/176600)
-- [Configuration Express.js](https://expressjs.com/)
+- [Configuration Gmail SMTP](https://support.google.com/mail/answer/7126229)
+- [SendGrid SMTP](https://docs.sendgrid.com/for-developers/sending-email/integrating-with-the-smtp-api)
+- [Mailgun SMTP](https://documentation.mailgun.com/en/latest/user_manual.html#smtp-relay)
 
-## 💡 Alternative Sans Backend
+## 📄 Licence
 
-Si vous ne pouvez pas héberger un backend, utilisez un service d'email API comme :
-- **SendGrid** avec leur API REST (pas besoin de SMTP)
-- **Mailgun** avec leur API REST
-- **EmailJS** (service front-end, mais moins sécurisé)
-
-Ces services peuvent être appelés directement depuis le navigateur (modifiez `src/lib/email-service.ts` en conséquence).
+Voir LICENSE dans le répertoire racine.

@@ -2,15 +2,18 @@
 
 ## ✅ TOUT EST PRÊT ! 
 
-L'application dispose d'un **système d'envoi d'emails complet et fonctionnel** :
+L'application dispose d'un **système d'envoi d'emails complet et fonctionnel** avec backend avancé :
 
-✅ Backend API Node.js/Express prêt à l'emploi (dans `/backend-example`)  
-✅ Service SMTP avec Nodemailer configuré  
+✅ Backend API Node.js/Express avec fonctionnalités avancées (dans `/backend-example`)  
+✅ Service SMTP avec Nodemailer et retry automatique  
+✅ Système de queue et rate limiting  
+✅ Envoi bulk (jusqu'à 100 emails)  
 ✅ Validation de configuration SMTP avant envoi  
 ✅ Génère des emails HTML professionnels et responsive  
-✅ Enregistre tous les envois dans le journal des emails  
-✅ Gère les erreurs avec des messages clairs  
-✅ Affiche le statut des envois (succès/échec)  
+✅ Historique complet des envois (stocké en mémoire)  
+✅ Statistiques en temps réel  
+✅ Gestion d'erreurs robuste avec messages clairs  
+✅ Test de connexion SMTP intégré  
 
 ## 🚀 Activation en 3 Étapes
 
@@ -24,6 +27,19 @@ npm start
 
 Le serveur démarre sur `http://localhost:3001`
 
+**Console :**
+```
+🚀 Serveur backend démarré sur le port 3001
+📧 Endpoints disponibles:
+   POST http://localhost:3001/api/send-email
+   POST http://localhost:3001/api/send-bulk-email
+   POST http://localhost:3001/api/test-smtp
+   GET  http://localhost:3001/api/email-history
+   GET  http://localhost:3001/api/email-stats
+   GET  http://localhost:3001/api/health
+💚 Serveur prêt à envoyer des emails!
+```
+
 ### 2. Configurer SMTP dans l'Application
 
 Dans l'interface web : **Réglages → SMTP & Rappels**
@@ -31,10 +47,13 @@ Dans l'interface web : **Réglages → SMTP & Rappels**
 - Activez le service SMTP
 - Entrez vos identifiants SMTP (Gmail, Outlook, SendGrid, etc.)
 - Configurez l'email expéditeur
+- **Nouveau** : Testez la connexion avec le bouton "Tester la connexion"
 
 ### 3. Envoyez des Emails !
 
 C'est tout ! L'application envoie maintenant de **vrais emails** via votre serveur SMTP.
+
+**Nouveauté** : Consultez les statistiques backend en temps réel dans **Stats Backend** !
 
 ## 📝 Configuration SMTP Populaires
 
@@ -42,7 +61,7 @@ C'est tout ! L'application envoie maintenant de **vrais emails** via votre serve
 ```
 Host: smtp.gmail.com
 Port: 587
-Secure: false (STARTTLS)
+Secure: NON (STARTTLS)
 Username: votre-email@gmail.com
 Password: Mot de passe d'application
 ```
@@ -52,28 +71,74 @@ Password: Mot de passe d'application
 ```
 Host: smtp.office365.com
 Port: 587
-Secure: false
+Secure: NON
 Username: votre-email@outlook.com
 Password: Votre mot de passe
 ```
 
-### Mailgun
+### Mailgun (5000 emails/mois gratuits)
 ```
 Host: smtp.mailgun.org
 Port: 587
-Secure: false
+Secure: NON
 Username: Votre username Mailgun
 Password: Votre password Mailgun
 ```
 
-### SendGrid
+### SendGrid (100 emails/jour gratuits)
 ```
 Host: smtp.sendgrid.net
 Port: 587
-Secure: false
+Secure: NON
 Username: apikey
 Password: Votre clé API SendGrid
 ```
+
+## 🆕 Nouvelles Fonctionnalités Backend
+
+### 1. Retry Automatique
+
+Le backend réessaie automatiquement en cas d'échec :
+- **3 tentatives** pour envoi simple
+- **2 tentatives** pour envoi bulk
+- **Backoff exponentiel** : délais croissants entre tentatives (1s, 2s, 5s max)
+
+### 2. Rate Limiting
+
+Protection contre l'envoi excessif :
+- **Limite** : 50 emails par minute par compte SMTP
+- **Réponse** : HTTP 429 si dépassé
+- Nettoyage automatique toutes les minutes
+
+### 3. Envoi Bulk
+
+Envoyez jusqu'à 100 emails en une seule requête :
+- Délai de 100ms entre chaque email
+- Retry individuel par email
+- Rapport détaillé (succès/échecs)
+
+### 4. Historique & Statistiques
+
+**Historique** (max 1000 emails en mémoire) :
+- Date/heure d'envoi
+- Destinataire
+- Sujet
+- Statut (succès/échec)
+- Message ID SMTP
+
+**Statistiques en temps réel** :
+- Total emails envoyés
+- Emails dernières 24h
+- Taux de succès/échec
+- Taille de la queue
+- Rate limits actifs
+
+### 5. Test de Connexion SMTP
+
+Testez votre configuration avant d'envoyer :
+- Vérification complète de connexion
+- Validation des identifiants
+- Messages d'erreur détaillés
 
 ## 🔧 Configuration Alternative : Services d'Email Tiers
 

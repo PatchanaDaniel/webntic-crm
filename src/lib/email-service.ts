@@ -14,10 +14,51 @@ interface EmailPayload {
   template?: EmailTemplate
 }
 
+interface BulkEmailPayload {
+  emails: Array<{
+    to: string
+    subject: string
+    documentNumber: string
+    documentType: 'quote' | 'invoice'
+    companyName: string
+    items: Array<{ description: string; quantity: number; unitPrice: number }>
+    subtotal: number
+    tax: number
+    total: number
+    notes?: string
+    template?: EmailTemplate
+  }>
+}
+
+interface EmailHistoryItem {
+  timestamp: string
+  to: string
+  subject: string
+  status: 'success' | 'failed'
+  error?: string
+  messageId?: string
+}
+
+interface EmailStats {
+  total: number
+  last24h: number
+  successful: number
+  failed: number
+  queueSize: number
+  rateLimitActive: number
+}
+
+const API_BASE_URL = 'http://localhost:3001'
+
+function validateEmail(email: string): boolean {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  return emailRegex.test(email)
+}
+
 export async function sendEmail(
   payload: EmailPayload,
   settings: SystemSettings
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; messageId?: string }> {
   if (!settings.smtp.enabled) {
     return { 
       success: false, 
@@ -36,6 +77,20 @@ export async function sendEmail(
     return { 
       success: false, 
       error: 'Email expéditeur non configuré dans les Réglages.' 
+    }
+  }
+
+  if (!validateEmail(payload.to)) {
+    return {
+      success: false,
+      error: 'Adresse email destinataire invalide.'
+    }
+  }
+
+  if (!validateEmail(settings.smtp.fromEmail)) {
+    return {
+      success: false,
+      error: 'Adresse email expéditeur invalide.'
     }
   }
 
@@ -66,7 +121,7 @@ export async function sendEmail(
       smtp: `${emailData.smtp.host}:${emailData.smtp.port}`,
     })
 
-    const response = await fetch('/api/send-email', {
+    const response = await fetch(`${API_BASE_URL}/api/send-email`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -76,14 +131,14 @@ export async function sendEmail(
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      throw new Error(errorData.message || 'Erreur lors de l\'envoi de l\'email')
+      throw new Error(errorData.error || 'Erreur lors de l\'envoi de l\'email')
     }
 
     const result = await response.json()
     
     if (result.success) {
-      console.log('✅ Email envoyé avec succès')
-      return { success: true }
+      console.log('✅ Email envoyé avec succès:', result.messageId)
+      return { success: true, messageId: result.messageId }
     } else {
       throw new Error(result.error || 'Erreur inconnue')
     }
@@ -93,7 +148,7 @@ export async function sendEmail(
     if (error instanceof TypeError && error.message.includes('fetch')) {
       return {
         success: false,
-        error: 'API d\'envoi d\'email non disponible. Cette fonctionnalité nécessite un serveur backend configuré.',
+        error: 'API d\'envoi d\'email non disponible. Le serveur backend doit être démarré (cd backend-example && npm start).',
       }
     }
     
@@ -101,6 +156,163 @@ export async function sendEmail(
       success: false,
       error: error instanceof Error ? error.message : 'Erreur inconnue lors de l\'envoi',
     }
+  }
+}
+
+export async function sendBulkEmails(
+  payload: BulkEmailPayload,
+  settings: SystemSettings
+): Promise<{ success: boolean; error?: string; results?: any }> {
+  if (!settings.smtp.enabled) {
+    return { 
+      success: false, 
+      error: 'Service SMTP non activé. Activez-le dans les Réglages.' 
+    }
+  }
+
+  if (!settings.smtp.host || !settings.smtp.username || !settings.smtp.password) {
+    return { 
+      success: false, 
+      error: 'Configuration SMTP incomplète. Vérifiez les paramètres SMTP dans les Réglages.' 
+    }
+  }
+
+  try {
+    const emailsData = payload.emails.map(email => ({
+      from: {
+        email: settings.smtp.fromEmail,
+        name: settings.smtp.fromName,
+      },
+      to: email.to,
+      subject: email.subject,
+      html: generateEmailHTML(email),
+      smtp: {
+        host: settings.smtp.host,
+        port: settings.smtp.port,
+        secure: settings.smtp.secure,
+        username: settings.smtp.username,
+        password: settings.smtp.password,
+      },
+    }))
+
+    console.log(`📧 Envoi bulk de ${emailsData.length} emails...`)
+
+    const response = await fetch(`${API_BASE_URL}/api/send-bulk-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ emails: emailsData }),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || 'Erreur lors de l\'envoi des emails')
+    }
+
+    const result = await response.json()
+    
+    if (result.success) {
+      console.log(`✅ ${result.successful}/${result.total} emails envoyés`)
+      return { success: true, results: result }
+    } else {
+      throw new Error(result.error || 'Erreur inconnue')
+    }
+  } catch (error) {
+    console.error('❌ Erreur envoi bulk:', error)
+    
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      return {
+        success: false,
+        error: 'API d\'envoi d\'email non disponible. Le serveur backend doit être démarré.',
+      }
+    }
+    
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Erreur inconnue lors de l\'envoi',
+    }
+  }
+}
+
+export async function testSMTPConnection(
+  settings: SystemSettings
+): Promise<{ success: boolean; error?: string }> {
+  if (!settings.smtp.host || !settings.smtp.username || !settings.smtp.password) {
+    return { 
+      success: false, 
+      error: 'Configuration SMTP incomplète.' 
+    }
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/test-smtp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        smtp: {
+          host: settings.smtp.host,
+          port: settings.smtp.port,
+          secure: settings.smtp.secure,
+          username: settings.smtp.username,
+          password: settings.smtp.password,
+        }
+      }),
+    })
+
+    const result = await response.json()
+    
+    if (result.success) {
+      return { success: true }
+    } else {
+      return { success: false, error: result.error }
+    }
+  } catch (error) {
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      return {
+        success: false,
+        error: 'Serveur backend non disponible.',
+      }
+    }
+    
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Erreur de connexion',
+    }
+  }
+}
+
+export async function getEmailHistory(limit: number = 100): Promise<EmailHistoryItem[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/email-history?limit=${limit}`)
+    
+    if (!response.ok) {
+      throw new Error('Erreur lors de la récupération de l\'historique')
+    }
+
+    const result = await response.json()
+    return result.history || []
+  } catch (error) {
+    console.error('❌ Erreur récupération historique:', error)
+    return []
+  }
+}
+
+export async function getEmailStats(): Promise<EmailStats | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/email-stats`)
+    
+    if (!response.ok) {
+      throw new Error('Erreur lors de la récupération des statistiques')
+    }
+
+    const result = await response.json()
+    return result.stats || null
+  } catch (error) {
+    console.error('❌ Erreur récupération stats:', error)
+    return null
   }
 }
 

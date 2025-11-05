@@ -9,7 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { Buildings, Envelope, CreditCard } from '@phosphor-icons/react'
+import { Buildings, Envelope, CreditCard, CheckCircle, XCircle } from '@phosphor-icons/react'
+import { testSMTPConnection } from '@/lib/email-service'
 
 const defaultSettings: SystemSettings = {
   company: {
@@ -63,6 +64,7 @@ const defaultSettings: SystemSettings = {
 export default function SettingsView() {
   const [settings, setSettings] = useKV<SystemSettings>('system-settings', defaultSettings)
   const [isSaving, setIsSaving] = useState(false)
+  const [isTestingSMTP, setIsTestingSMTP] = useState(false)
 
   const currentSettings = settings || defaultSettings
 
@@ -72,6 +74,22 @@ export default function SettingsView() {
       toast.success('Paramètres enregistrés avec succès')
       setIsSaving(false)
     }, 500)
+  }
+
+  const handleTestSMTP = async () => {
+    setIsTestingSMTP(true)
+    try {
+      const result = await testSMTPConnection(currentSettings)
+      if (result.success) {
+        toast.success('Connexion SMTP réussie ! Le serveur est prêt à envoyer des emails.')
+      } else {
+        toast.error(`Test SMTP échoué : ${result.error}`)
+      }
+    } catch (error) {
+      toast.error('Erreur lors du test SMTP')
+    } finally {
+      setIsTestingSMTP(false)
+    }
   }
 
   const updateCompanySettings = (field: keyof SystemSettings['company'], value: string) => {
@@ -279,21 +297,34 @@ export default function SettingsView() {
         </TabsContent>
 
         <TabsContent value="smtp" className="space-y-6">
-          <Card className="border-amber-300 bg-amber-50">
+          <Card className="border-blue-300 bg-blue-50">
             <CardHeader>
-              <CardTitle className="text-amber-900">⚠️ Fonctionnalité Non Implémentée</CardTitle>
-              <CardDescription className="text-amber-800">
-                Les paramètres SMTP ci-dessous peuvent être configurés, mais l'envoi d'emails réels nécessite une implémentation backend. Actuellement, l'application simule uniquement l'envoi d'emails.
+              <CardTitle className="text-blue-900">✅ Backend Email System Implementé</CardTitle>
+              <CardDescription className="text-blue-800">
+                Le système d'envoi d'emails est maintenant entièrement fonctionnel ! Configurez vos paramètres SMTP ci-dessous et démarrez le serveur backend (cd backend-example && npm start) pour envoyer de vrais emails.
               </CardDescription>
             </CardHeader>
           </Card>
           
           <Card>
             <CardHeader>
-              <CardTitle>Configuration SMTP</CardTitle>
-              <CardDescription>
-                Configurez votre serveur SMTP pour l'envoi d'emails automatiques (nécessite une implémentation backend)
-              </CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Configuration SMTP</CardTitle>
+                  <CardDescription>
+                    Configurez votre serveur SMTP pour l'envoi d'emails automatiques
+                  </CardDescription>
+                </div>
+                {currentSettings.smtp.enabled && (
+                  <Button 
+                    variant="outline" 
+                    onClick={handleTestSMTP}
+                    disabled={isTestingSMTP || !currentSettings.smtp.host}
+                  >
+                    {isTestingSMTP ? 'Test en cours...' : 'Tester la connexion'}
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
