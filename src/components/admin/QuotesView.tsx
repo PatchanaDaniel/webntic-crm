@@ -4,7 +4,7 @@ import { Quote, QuoteItem, Company } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Plus, Pencil, Trash, MagnifyingGlass, X, PaperPlaneTilt } from '@phosphor-icons/react'
@@ -13,10 +13,13 @@ import { toast } from 'sonner'
 
 export default function QuotesView() {
   const [quotes, setQuotes] = useKV<Quote[]>('quotes', [])
-  const [companies] = useKV<Company[]>('companies', [])
+  const [companies, setCompanies] = useKV<Company[]>('companies', [])
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingQuote, setEditingQuote] = useState<Quote | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false)
+  const [selectedQuoteForEmail, setSelectedQuoteForEmail] = useState<Quote | null>(null)
+  const [emailToSend, setEmailToSend] = useState('')
 
   const [formData, setFormData] = useState<Omit<Quote, 'id' | 'createdAt' | 'quoteNumber' | 'subtotal' | 'tax' | 'total'>>({
     companyId: '',
@@ -107,27 +110,50 @@ export default function QuotesView() {
     }
   }
 
-  const handleSendByEmail = async (quote: Quote) => {
+  const handleOpenEmailDialog = (quote: Quote) => {
     const company = companies?.find((c) => c.id === quote.companyId)
     if (!company) {
       toast.error('Client introuvable')
       return
     }
+    setSelectedQuoteForEmail(quote)
+    setEmailToSend(company.email)
+    setIsEmailDialogOpen(true)
+  }
+
+  const handleConfirmSendEmail = async () => {
+    if (!selectedQuoteForEmail) return
+    
+    if (!emailToSend || !emailToSend.includes('@')) {
+      toast.error('Veuillez entrer une adresse email valide')
+      return
+    }
+
+    const company = companies?.find((c) => c.id === selectedQuoteForEmail.companyId)
+    if (company && company.email !== emailToSend) {
+      setCompanies((current) =>
+        (current || []).map((c) =>
+          c.id === company.id ? { ...c, email: emailToSend } : c
+        )
+      )
+    }
+
+    setIsEmailDialogOpen(false)
 
     toast.promise(
       new Promise((resolve) => {
         setTimeout(() => {
           setQuotes((current) => 
             (current || []).map((q) => 
-              q.id === quote.id ? { ...q, status: 'sent' as const } : q
+              q.id === selectedQuoteForEmail.id ? { ...q, status: 'sent' as const } : q
             )
           )
           resolve(null)
         }, 1500)
       }),
       {
-        loading: `Envoi du devis en PDF à ${company.email}...`,
-        success: `Devis ${quote.quoteNumber} envoyé avec succès par email`,
+        loading: `Envoi du devis en PDF à ${emailToSend}...`,
+        success: `Devis ${selectedQuoteForEmail.quoteNumber} envoyé avec succès par email`,
         error: 'Erreur lors de l\'envoi du devis',
       }
     )
@@ -371,7 +397,7 @@ export default function QuotesView() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => handleSendByEmail(quote)}
+                          onClick={() => handleOpenEmailDialog(quote)}
                           title="Envoyer par email"
                         >
                           <PaperPlaneTilt size={16} />
@@ -399,6 +425,41 @@ export default function QuotesView() {
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmer l'envoi par email</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Vérifiez l'adresse email du client avant d'envoyer le devis en PDF.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="email-to-send">Adresse email du client</Label>
+              <Input
+                id="email-to-send"
+                type="email"
+                value={emailToSend}
+                onChange={(e) => setEmailToSend(e.target.value)}
+                placeholder="email@exemple.com"
+              />
+              <p className="text-xs text-muted-foreground">
+                Si vous modifiez l'email, il sera également mis à jour dans la fiche client.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>
+              Annuler
+            </Button>
+            <Button onClick={handleConfirmSendEmail}>
+              <PaperPlaneTilt className="mr-2" size={16} />
+              Envoyer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

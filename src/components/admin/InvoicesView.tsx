@@ -4,7 +4,7 @@ import { Invoice, InvoiceItem, Company } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Plus, Pencil, Trash, MagnifyingGlass, X, PaperPlaneTilt } from '@phosphor-icons/react'
@@ -13,10 +13,13 @@ import { toast } from 'sonner'
 
 export default function InvoicesView() {
   const [invoices, setInvoices] = useKV<Invoice[]>('invoices', [])
-  const [companies] = useKV<Company[]>('companies', [])
+  const [companies, setCompanies] = useKV<Company[]>('companies', [])
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false)
+  const [selectedInvoiceForEmail, setSelectedInvoiceForEmail] = useState<Invoice | null>(null)
+  const [emailToSend, setEmailToSend] = useState('')
 
   const [formData, setFormData] = useState<Omit<Invoice, 'id' | 'createdAt' | 'invoiceNumber' | 'subtotal' | 'tax' | 'total'>>({
     companyId: '',
@@ -113,27 +116,50 @@ export default function InvoicesView() {
     }
   }
 
-  const handleSendByEmail = async (invoice: Invoice) => {
+  const handleOpenEmailDialog = (invoice: Invoice) => {
     const company = companies?.find((c) => c.id === invoice.companyId)
     if (!company) {
       toast.error('Client introuvable')
       return
     }
+    setSelectedInvoiceForEmail(invoice)
+    setEmailToSend(company.email)
+    setIsEmailDialogOpen(true)
+  }
+
+  const handleConfirmSendEmail = async () => {
+    if (!selectedInvoiceForEmail) return
+    
+    if (!emailToSend || !emailToSend.includes('@')) {
+      toast.error('Veuillez entrer une adresse email valide')
+      return
+    }
+
+    const company = companies?.find((c) => c.id === selectedInvoiceForEmail.companyId)
+    if (company && company.email !== emailToSend) {
+      setCompanies((current) =>
+        (current || []).map((c) =>
+          c.id === company.id ? { ...c, email: emailToSend } : c
+        )
+      )
+    }
+
+    setIsEmailDialogOpen(false)
 
     toast.promise(
       new Promise((resolve) => {
         setTimeout(() => {
           setInvoices((current) => 
             (current || []).map((inv) => 
-              inv.id === invoice.id ? { ...inv, status: 'sent' as const } : inv
+              inv.id === selectedInvoiceForEmail.id ? { ...inv, status: 'sent' as const } : inv
             )
           )
           resolve(null)
         }, 1500)
       }),
       {
-        loading: `Envoi de la facture en PDF à ${company.email}...`,
-        success: `Facture ${invoice.invoiceNumber} envoyée avec succès par email`,
+        loading: `Envoi de la facture en PDF à ${emailToSend}...`,
+        success: `Facture ${selectedInvoiceForEmail.invoiceNumber} envoyée avec succès par email`,
         error: 'Erreur lors de l\'envoi de la facture',
       }
     )
@@ -406,7 +432,7 @@ export default function InvoicesView() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => handleSendByEmail(invoice)}
+                          onClick={() => handleOpenEmailDialog(invoice)}
                           title="Envoyer par email"
                         >
                           <PaperPlaneTilt size={16} />
@@ -434,6 +460,41 @@ export default function InvoicesView() {
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmer l'envoi par email</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Vérifiez l'adresse email du client avant d'envoyer la facture en PDF.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="email-to-send">Adresse email du client</Label>
+              <Input
+                id="email-to-send"
+                type="email"
+                value={emailToSend}
+                onChange={(e) => setEmailToSend(e.target.value)}
+                placeholder="email@exemple.com"
+              />
+              <p className="text-xs text-muted-foreground">
+                Si vous modifiez l'email, il sera également mis à jour dans la fiche client.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>
+              Annuler
+            </Button>
+            <Button onClick={handleConfirmSendEmail}>
+              <PaperPlaneTilt className="mr-2" size={16} />
+              Envoyer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
