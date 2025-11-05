@@ -79,9 +79,9 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             </Button>
           </form>
           <div className="mt-6 p-4 bg-muted/50 rounded-md text-sm text-muted-foreground">
-            <p className="font-medium mb-2">Comptes de démonstration:</p>
-            <p>Admin: <code className="bg-background px-1.5 py-0.5 rounded">admin</code> / <code className="bg-background px-1.5 py-0.5 rounded">admin123</code></p>
-            <p>Client: <code className="bg-background px-1.5 py-0.5 rounded">client</code> / <code className="bg-background px-1.5 py-0.5 rounded">client123</code></p>
+            <p className="font-medium mb-2">Un problème de connexion ?</p>
+            <p>Contactez-nous au <span className="font-medium text-foreground">+33659553966</span></p>
+            <p>ou par mail: <span className="font-medium text-foreground">contact@webntic.com</span></p>
           </div>
         </CardContent>
       </Card>
