@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { useState } from 'react'
+import logo from '@/assets/images/logo.svg'
 
 interface ClientPortalProps {
   user: User
@@ -66,12 +67,9 @@ export default function ClientPortal({ user, onLogout }: ClientPortalProps) {
       <header className="sticky top-0 z-50 border-b bg-card shadow-sm">
         <div className="flex h-16 items-center gap-4 px-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center shadow-sm">
-              <span className="text-lg font-bold text-primary-foreground">W</span>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-foreground">Webntic CRM</h1>
-              <p className="text-xs text-muted-foreground">Portail Client</p>
+            <img src={logo} alt="Webntic" className="h-8 w-auto" />
+            <div className="border-l pl-3 h-10 flex flex-col justify-center">
+              <p className="text-xs text-muted-foreground leading-tight">Portail Client</p>
             </div>
           </div>
           <div className="ml-auto flex items-center gap-3">

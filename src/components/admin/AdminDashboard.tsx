@@ -9,6 +9,7 @@ import InvoicesView from './InvoicesView'
 import ServicesView from './ServicesView'
 import DashboardOverview from './DashboardOverview'
 import SettingsView from './SettingsView'
+import logo from '@/assets/images/logo.svg'
 
 interface AdminDashboardProps {
   user: User
@@ -35,12 +36,9 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
       <header className="sticky top-0 z-50 border-b bg-card shadow-sm">
         <div className="flex h-16 items-center gap-4 px-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center shadow-sm">
-              <span className="text-lg font-bold text-primary-foreground">W</span>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-foreground">Webntic CRM</h1>
-              <p className="text-xs text-muted-foreground">Administration</p>
+            <img src={logo} alt="Webntic" className="h-8 w-auto" />
+            <div className="border-l pl-3 h-10 flex flex-col justify-center">
+              <p className="text-xs text-muted-foreground leading-tight">Administration</p>
             </div>
           </div>
           <div className="ml-auto flex items-center gap-3">

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
+import logo from '@/assets/images/logo.svg'
 
 interface LoginPageProps {
   onLogin: (user: User) => void
@@ -41,9 +42,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-3 text-center">
           <div className="flex justify-center mb-2">
-            <div className="w-24 h-24 bg-primary rounded-xl flex items-center justify-center shadow-md">
-              <span className="text-3xl font-bold text-primary-foreground">W</span>
-            </div>
+            <img src={logo} alt="Webntic" className="h-16 w-auto" />
           </div>
           <CardTitle className="text-3xl font-bold">Webntic CRM</CardTitle>
           <CardDescription className="text-base">
