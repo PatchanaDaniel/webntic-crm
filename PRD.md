@@ -69,11 +69,12 @@ A complete CRM system for managing client companies, contacts, quotes, invoices,
 - **Success criteria**: Users can be created with unique usernames; clients are linked to their companies; admins have full access; list displays all users with roles
 
 ### Email Verification & Logging
-- **Functionality**: Email address verification before sending quotes/invoices with comprehensive logging of all sent emails
+- **Functionality**: Email address verification before sending quotes/invoices with comprehensive logging of all sent emails (**Note: Currently simulated only - see EMAIL-IMPLEMENTATION-GUIDE.md for real implementation**)
 - **Purpose**: Ensure documents reach the correct recipient and provide audit trail of all email communications
 - **Trigger**: Admin clicks send button on quote or invoice; admin navigates to "Emails Envoyés" section
-- **Progression**: Click send → verify/edit email address → confirm → email logged → view in email logs with timestamp and status
+- **Progression**: Click send → verify/edit email address → confirm → email logged (simulated) → view in email logs with timestamp and status
 - **Success criteria**: Email addresses can be verified before sending; all sent emails are logged with recipient, date, type, and status; email logs are searchable and sortable
+- **Implementation Note**: This is a front-end application that simulates email sending. Real email functionality requires a backend API server with SMTP configuration. See EMAIL-IMPLEMENTATION-GUIDE.md for complete implementation instructions.
 
 ### Client Portal Access
 - **Functionality**: Separate client view showing their subscribed services, invoices, and quotes

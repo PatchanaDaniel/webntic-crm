@@ -482,8 +482,16 @@ export default function InvoicesView() {
             <DialogTitle>Confirmer l'envoi par email</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <p className="text-sm text-amber-900 font-medium">
+                ⚠️ Mode Simulation
+              </p>
+              <p className="text-xs text-amber-800 mt-1">
+                L'email ne sera pas réellement envoyé. Il sera enregistré dans le journal des emails uniquement à des fins de démonstration.
+              </p>
+            </div>
             <p className="text-sm text-muted-foreground">
-              Vérifiez l'adresse email du client avant d'envoyer la facture en PDF.
+              Vérifiez l'adresse email du client avant de simuler l'envoi de la facture en PDF.
             </p>
             <div className="space-y-2">
               <Label htmlFor="email-to-send">Adresse email du client</Label>

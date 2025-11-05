@@ -279,11 +279,20 @@ export default function SettingsView() {
         </TabsContent>
 
         <TabsContent value="smtp" className="space-y-6">
+          <Card className="border-amber-300 bg-amber-50">
+            <CardHeader>
+              <CardTitle className="text-amber-900">⚠️ Fonctionnalité Non Implémentée</CardTitle>
+              <CardDescription className="text-amber-800">
+                Les paramètres SMTP ci-dessous peuvent être configurés, mais l'envoi d'emails réels nécessite une implémentation backend. Actuellement, l'application simule uniquement l'envoi d'emails.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+          
           <Card>
             <CardHeader>
               <CardTitle>Configuration SMTP</CardTitle>
               <CardDescription>
-                Configurez votre serveur SMTP pour l'envoi d'emails automatiques
+                Configurez votre serveur SMTP pour l'envoi d'emails automatiques (nécessite une implémentation backend)
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
