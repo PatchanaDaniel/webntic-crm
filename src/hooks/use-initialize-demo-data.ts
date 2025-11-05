@@ -26,5 +26,5 @@ export function useInitializeDemoData() {
       ]
       setUsers(demoUsers)
     }
-  }, [])
+  }, [users, setUsers])
 }
