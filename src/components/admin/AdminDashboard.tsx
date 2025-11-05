@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { User } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { SignOut, Buildings, Users, FileText, CurrencyDollar, Package, Gear } from '@phosphor-icons/react'
+import { SignOut, Buildings, Users, FileText, CurrencyDollar, Package, Gear, UserCircle } from '@phosphor-icons/react'
 import CompaniesView from './CompaniesView'
 import ContactsView from './ContactsView'
 import QuotesView from './QuotesView'
@@ -9,6 +9,7 @@ import InvoicesView from './InvoicesView'
 import ServicesView from './ServicesView'
 import DashboardOverview from './DashboardOverview'
 import SettingsView from './SettingsView'
+import UsersView from './UsersView'
 import logo from '@/assets/images/logo.svg'
 
 interface AdminDashboardProps {
@@ -16,7 +17,7 @@ interface AdminDashboardProps {
   onLogout: () => void
 }
 
-type View = 'dashboard' | 'companies' | 'contacts' | 'quotes' | 'invoices' | 'services' | 'settings'
+type View = 'dashboard' | 'companies' | 'contacts' | 'quotes' | 'invoices' | 'services' | 'users' | 'settings'
 
 export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) {
   const [currentView, setCurrentView] = useState<View>('dashboard')
@@ -28,6 +29,7 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
     { id: 'quotes' as View, label: 'Devis', icon: FileText },
     { id: 'invoices' as View, label: 'Factures', icon: CurrencyDollar },
     { id: 'services' as View, label: 'Services & Offres', icon: Package },
+    { id: 'users' as View, label: 'Utilisateurs', icon: UserCircle },
     { id: 'settings' as View, label: 'Réglages', icon: Gear },
   ]
 
@@ -83,6 +85,7 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
           {currentView === 'quotes' && <QuotesView />}
           {currentView === 'invoices' && <InvoicesView />}
           {currentView === 'services' && <ServicesView />}
+          {currentView === 'users' && <UsersView />}
           {currentView === 'settings' && <SettingsView />}
         </main>
       </div>

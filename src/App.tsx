@@ -4,8 +4,10 @@ import LoginPage from './components/auth/LoginPage'
 import AdminDashboard from './components/admin/AdminDashboard'
 import ClientPortal from './components/client/ClientPortal'
 import { Toaster } from './components/ui/sonner'
+import { useInitializeDemoData } from './hooks/use-initialize-demo-data'
 
 function App() {
+  useInitializeDemoData()
   const [currentUser, setCurrentUser] = useKV<User | null>('current-user', null)
 
   const handleLogin = (user: User) => {

@@ -61,6 +61,13 @@ A complete CRM system for managing client companies, contacts, quotes, invoices,
 - **Progression**: Select invoice → choose payment method → process → update status → confirmation
 - **Success criteria**: Payment methods selectable; payment history recorded; invoice status updates automatically
 
+### User Management (Admin)
+- **Functionality**: Create and manage user accounts for both administrators and clients with role-based access
+- **Purpose**: Control system access and assign appropriate permissions to users
+- **Trigger**: Admin navigates to "Utilisateurs" section
+- **Progression**: Users list → create/edit user → assign role (admin/client) → associate client with company → save → credentials ready
+- **Success criteria**: Users can be created with unique usernames; clients are linked to their companies; admins have full access; list displays all users with roles
+
 ### Client Portal Access
 - **Functionality**: Separate client view showing their subscribed services, invoices, and quotes
 - **Purpose**: Provide transparency and self-service access for clients
