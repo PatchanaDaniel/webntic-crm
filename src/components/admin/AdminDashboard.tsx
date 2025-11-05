@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { User } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { SignOut, Buildings, Users, FileText, CurrencyDollar, Package, Gear, UserCircle } from '@phosphor-icons/react'
+import { SignOut, Buildings, Users, FileText, CurrencyDollar, Package, Gear, UserCircle, EnvelopeSimple } from '@phosphor-icons/react'
 import CompaniesView from './CompaniesView'
 import ContactsView from './ContactsView'
 import QuotesView from './QuotesView'
@@ -10,6 +10,7 @@ import ServicesView from './ServicesView'
 import DashboardOverview from './DashboardOverview'
 import SettingsView from './SettingsView'
 import UsersView from './UsersView'
+import EmailLogsView from './EmailLogsView'
 import logo from '@/assets/images/logo.svg'
 
 interface AdminDashboardProps {
@@ -17,7 +18,7 @@ interface AdminDashboardProps {
   onLogout: () => void
 }
 
-type View = 'dashboard' | 'companies' | 'contacts' | 'quotes' | 'invoices' | 'services' | 'users' | 'settings'
+type View = 'dashboard' | 'companies' | 'contacts' | 'quotes' | 'invoices' | 'services' | 'users' | 'email-logs' | 'settings'
 
 export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) {
   const [currentView, setCurrentView] = useState<View>('dashboard')
@@ -30,6 +31,7 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
     { id: 'invoices' as View, label: 'Factures', icon: CurrencyDollar },
     { id: 'services' as View, label: 'Services & Offres', icon: Package },
     { id: 'users' as View, label: 'Utilisateurs', icon: UserCircle },
+    { id: 'email-logs' as View, label: 'Emails Envoyés', icon: EnvelopeSimple },
     { id: 'settings' as View, label: 'Réglages', icon: Gear },
   ]
 
@@ -86,6 +88,7 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
           {currentView === 'invoices' && <InvoicesView />}
           {currentView === 'services' && <ServicesView />}
           {currentView === 'users' && <UsersView />}
+          {currentView === 'email-logs' && <EmailLogsView />}
           {currentView === 'settings' && <SettingsView />}
         </main>
       </div>

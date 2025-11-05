@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useKV } from '@github/spark/hooks'
-import { Quote, QuoteItem, Company } from '@/lib/types'
+import { Quote, QuoteItem, Company, EmailLog } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 export default function QuotesView() {
   const [quotes, setQuotes] = useKV<Quote[]>('quotes', [])
   const [companies, setCompanies] = useKV<Company[]>('companies', [])
+  const [emailLogs, setEmailLogs] = useKV<EmailLog[]>('email-logs', [])
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingQuote, setEditingQuote] = useState<Quote | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -148,6 +149,20 @@ export default function QuotesView() {
               q.id === selectedQuoteForEmail.id ? { ...q, status: 'sent' as const } : q
             )
           )
+          
+          const emailLog: EmailLog = {
+            id: Date.now().toString(),
+            type: 'quote',
+            documentNumber: selectedQuoteForEmail.quoteNumber,
+            recipientEmail: emailToSend,
+            recipientName: company?.name || 'Client inconnu',
+            subject: `Devis ${selectedQuoteForEmail.quoteNumber}`,
+            sentAt: new Date().toISOString(),
+            status: 'success',
+          }
+          
+          setEmailLogs((current) => [...(current || []), emailLog])
+          
           resolve(null)
         }, 1500)
       }),

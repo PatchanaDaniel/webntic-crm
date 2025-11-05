@@ -1,0 +1,115 @@
+import { useKV } from '@github/spark/hooks'
+import { EmailLog } from '@/lib/types'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { EnvelopeSimple, CheckCircle, XCircle } from '@phosphor-icons/react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+
+export default function EmailLogsView() {
+  const [emailLogs] = useKV<EmailLog[]>('email-logs', [])
+
+  const sortedLogs = [...(emailLogs || [])].sort((a, b) => 
+    new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime()
+  )
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-3xl font-bold tracking-tight mb-1">Journal des Emails</h2>
+        <p className="text-muted-foreground">Consultez l'historique de tous les emails envoyés</p>
+      </div>
+
+      <Alert className="bg-blue-50 border-blue-200">
+        <EnvelopeSimple className="h-4 w-4 text-blue-600" />
+        <AlertTitle className="text-blue-900">Note importante</AlertTitle>
+        <AlertDescription className="text-blue-800">
+          Actuellement, l'application simule l'envoi d'emails. Les emails ne sont pas réellement envoyés aux destinataires.
+          Pour envoyer de vrais emails, vous devez configurer un serveur SMTP dans les paramètres système.
+        </AlertDescription>
+      </Alert>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <EnvelopeSimple size={24} />
+            Historique des envois
+          </CardTitle>
+          <CardDescription>
+            {sortedLogs.length === 0 
+              ? "Aucun email envoyé pour le moment" 
+              : `${sortedLogs.length} email(s) envoyé(s)`
+            }
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {sortedLogs.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <EnvelopeSimple size={48} className="mx-auto mb-4 opacity-50" />
+              <p>Aucun email n'a été envoyé pour le moment.</p>
+              <p className="text-sm mt-2">Les emails envoyés depuis les sections Devis et Factures apparaîtront ici.</p>
+            </div>
+          ) : (
+            <div className="border rounded-lg overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date & Heure</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Document</TableHead>
+                    <TableHead>Destinataire</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Sujet</TableHead>
+                    <TableHead>Statut</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sortedLogs.map((log) => (
+                    <TableRow key={log.id}>
+                      <TableCell className="font-medium">
+                        {new Date(log.sentAt).toLocaleDateString('fr-FR', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                        })}
+                        <br />
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(log.sentAt).toLocaleTimeString('fr-FR', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">
+                          {log.type === 'quote' ? 'Devis' : 'Facture'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-medium">{log.documentNumber}</TableCell>
+                      <TableCell>{log.recipientName}</TableCell>
+                      <TableCell className="font-mono text-sm">{log.recipientEmail}</TableCell>
+                      <TableCell>{log.subject}</TableCell>
+                      <TableCell>
+                        {log.status === 'success' ? (
+                          <div className="flex items-center gap-1 text-green-600">
+                            <CheckCircle size={16} weight="fill" />
+                            <span className="text-xs font-medium">Envoyé</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1 text-red-600">
+                            <XCircle size={16} weight="fill" />
+                            <span className="text-xs font-medium">Échec</span>
+                          </div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

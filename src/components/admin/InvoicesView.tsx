@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useKV } from '@github/spark/hooks'
-import { Invoice, InvoiceItem, Company } from '@/lib/types'
+import { Invoice, InvoiceItem, Company, EmailLog } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 export default function InvoicesView() {
   const [invoices, setInvoices] = useKV<Invoice[]>('invoices', [])
   const [companies, setCompanies] = useKV<Company[]>('companies', [])
+  const [emailLogs, setEmailLogs] = useKV<EmailLog[]>('email-logs', [])
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -154,6 +155,20 @@ export default function InvoicesView() {
               inv.id === selectedInvoiceForEmail.id ? { ...inv, status: 'sent' as const } : inv
             )
           )
+          
+          const emailLog: EmailLog = {
+            id: Date.now().toString(),
+            type: 'invoice',
+            documentNumber: selectedInvoiceForEmail.invoiceNumber,
+            recipientEmail: emailToSend,
+            recipientName: company?.name || 'Client inconnu',
+            subject: `Facture ${selectedInvoiceForEmail.invoiceNumber}`,
+            sentAt: new Date().toISOString(),
+            status: 'success',
+          }
+          
+          setEmailLogs((current) => [...(current || []), emailLog])
+          
           resolve(null)
         }, 1500)
       }),

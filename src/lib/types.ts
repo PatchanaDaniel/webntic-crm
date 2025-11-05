@@ -172,3 +172,15 @@ export interface SystemSettings {
   orangeMoney: OrangeMoneySettings
   wave: WaveSettings
 }
+
+export interface EmailLog {
+  id: string
+  type: 'quote' | 'invoice'
+  documentNumber: string
+  recipientEmail: string
+  recipientName: string
+  subject: string
+  sentAt: string
+  status: 'success' | 'failed'
+  errorMessage?: string
+}
