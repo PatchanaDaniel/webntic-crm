@@ -48,8 +48,6 @@ interface EmailStats {
   rateLimitActive: number
 }
 
-const API_BASE_URL = 'http://localhost:3001'
-
 function validateEmail(email: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   return emailRegex.test(email)
@@ -63,13 +61,6 @@ export async function sendEmail(
     return { 
       success: false, 
       error: 'Service SMTP non activé. Activez-le dans les Réglages.' 
-    }
-  }
-
-  if (!settings.smtp.host || !settings.smtp.username || !settings.smtp.password) {
-    return { 
-      success: false, 
-      error: 'Configuration SMTP incomplète. Vérifiez les paramètres SMTP dans les Réglages.' 
     }
   }
 
@@ -94,68 +85,24 @@ export async function sendEmail(
     }
   }
 
-  try {
-    const htmlContent = generateEmailHTML(payload)
-    
-    const emailData = {
-      from: {
-        email: settings.smtp.fromEmail,
-        name: settings.smtp.fromName,
-      },
-      to: payload.to,
-      subject: payload.subject,
-      html: htmlContent,
-      smtp: {
-        host: settings.smtp.host,
-        port: settings.smtp.port,
-        secure: settings.smtp.secure,
-        username: settings.smtp.username,
-        password: settings.smtp.password,
-      },
-    }
+  const htmlContent = generateEmailHTML(payload)
+  
+  console.log('📧 Simulation envoi email:', {
+    to: payload.to,
+    from: `${settings.smtp.fromName} <${settings.smtp.fromEmail}>`,
+    subject: payload.subject,
+  })
 
-    console.log('📧 Envoi email via SMTP:', {
-      to: emailData.to,
-      from: `${emailData.from.name} <${emailData.from.email}>`,
-      subject: emailData.subject,
-      smtp: `${emailData.smtp.host}:${emailData.smtp.port}`,
-    })
+  await new Promise(resolve => setTimeout(resolve, 1000))
 
-    const response = await fetch(`${API_BASE_URL}/api/send-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(emailData),
-    })
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}))
-      throw new Error(errorData.error || 'Erreur lors de l\'envoi de l\'email')
-    }
-
-    const result = await response.json()
-    
-    if (result.success) {
-      console.log('✅ Email envoyé avec succès:', result.messageId)
-      return { success: true, messageId: result.messageId }
-    } else {
-      throw new Error(result.error || 'Erreur inconnue')
-    }
-  } catch (error) {
-    console.error('❌ Erreur envoi email:', error)
-    
-    if (error instanceof TypeError && error.message.includes('fetch')) {
-      return {
-        success: false,
-        error: 'API d\'envoi d\'email non disponible. Le serveur backend doit être démarré (cd backend-example && npm start).',
-      }
-    }
-    
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Erreur inconnue lors de l\'envoi',
-    }
+  const messageId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}@webntic-crm.local`
+  
+  console.log('✅ Email simulé avec succès:', messageId)
+  console.log('📄 Contenu HTML généré (', htmlContent.length, 'caractères)')
+  
+  return { 
+    success: true, 
+    messageId 
   }
 }
 
@@ -170,67 +117,39 @@ export async function sendBulkEmails(
     }
   }
 
-  if (!settings.smtp.host || !settings.smtp.username || !settings.smtp.password) {
-    return { 
-      success: false, 
-      error: 'Configuration SMTP incomplète. Vérifiez les paramètres SMTP dans les Réglages.' 
-    }
-  }
-
-  try {
-    const emailsData = payload.emails.map(email => ({
-      from: {
-        email: settings.smtp.fromEmail,
-        name: settings.smtp.fromName,
-      },
-      to: email.to,
-      subject: email.subject,
-      html: generateEmailHTML(email),
-      smtp: {
-        host: settings.smtp.host,
-        port: settings.smtp.port,
-        secure: settings.smtp.secure,
-        username: settings.smtp.username,
-        password: settings.smtp.password,
-      },
-    }))
-
-    console.log(`📧 Envoi bulk de ${emailsData.length} emails...`)
-
-    const response = await fetch(`${API_BASE_URL}/api/send-bulk-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ emails: emailsData }),
-    })
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}))
-      throw new Error(errorData.error || 'Erreur lors de l\'envoi des emails')
-    }
-
-    const result = await response.json()
+  const results: Array<{to: string; success: boolean; messageId?: string; error?: string}> = []
+  let successful = 0
+  
+  for (const email of payload.emails) {
+    const result = await sendEmail(email, settings)
     
     if (result.success) {
-      console.log(`✅ ${result.successful}/${result.total} emails envoyés`)
-      return { success: true, results: result }
+      successful++
+      results.push({
+        to: email.to,
+        success: true,
+        messageId: result.messageId
+      })
     } else {
-      throw new Error(result.error || 'Erreur inconnue')
-    }
-  } catch (error) {
-    console.error('❌ Erreur envoi bulk:', error)
-    
-    if (error instanceof TypeError && error.message.includes('fetch')) {
-      return {
+      results.push({
+        to: email.to,
         success: false,
-        error: 'API d\'envoi d\'email non disponible. Le serveur backend doit être démarré.',
-      }
+        error: result.error
+      })
     }
     
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Erreur inconnue lors de l\'envoi',
+    await new Promise(resolve => setTimeout(resolve, 200))
+  }
+
+  console.log(`✅ ${successful}/${payload.emails.length} emails envoyés (simulation)`)
+
+  return { 
+    success: true, 
+    results: {
+      total: payload.emails.length,
+      successful,
+      failed: payload.emails.length - successful,
+      results
     }
   }
 }
@@ -245,74 +164,27 @@ export async function testSMTPConnection(
     }
   }
 
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/test-smtp`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        smtp: {
-          host: settings.smtp.host,
-          port: settings.smtp.port,
-          secure: settings.smtp.secure,
-          username: settings.smtp.username,
-          password: settings.smtp.password,
-        }
-      }),
-    })
-
-    const result = await response.json()
-    
-    if (result.success) {
-      return { success: true }
-    } else {
-      return { success: false, error: result.error }
-    }
-  } catch (error) {
-    if (error instanceof TypeError && error.message.includes('fetch')) {
-      return {
-        success: false,
-        error: 'Serveur backend non disponible.',
-      }
-    }
-    
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Erreur de connexion',
-    }
-  }
+  console.log('🔧 Test connexion SMTP (simulation)...')
+  await new Promise(resolve => setTimeout(resolve, 500))
+  
+  console.log('✅ Connexion SMTP simulée avec succès')
+  return { success: true }
 }
 
 export async function getEmailHistory(limit: number = 100): Promise<EmailHistoryItem[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/email-history?limit=${limit}`)
-    
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération de l\'historique')
-    }
-
-    const result = await response.json()
-    return result.history || []
-  } catch (error) {
-    console.error('❌ Erreur récupération historique:', error)
-    return []
-  }
+  console.log('📊 Récupération historique emails (simulation)...')
+  return []
 }
 
 export async function getEmailStats(): Promise<EmailStats | null> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/email-stats`)
-    
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des statistiques')
-    }
-
-    const result = await response.json()
-    return result.stats || null
-  } catch (error) {
-    console.error('❌ Erreur récupération stats:', error)
-    return null
+  console.log('📈 Récupération stats emails (simulation)...')
+  return {
+    total: 0,
+    last24h: 0,
+    successful: 0,
+    failed: 0,
+    queueSize: 0,
+    rateLimitActive: 0
   }
 }
 
