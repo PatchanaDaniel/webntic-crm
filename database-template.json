@@ -1,0 +1,70 @@
+{
+  "version": "1.0.0",
+  "exportDate": "2024-01-01T00:00:00.000Z",
+  "description": "Template de base de données Webntic CRM pour nouvelle installation locale",
+  "data": {
+    "users": [
+      {
+        "id": "1",
+        "username": "admin",
+        "password": "admin123",
+        "role": "admin",
+        "createdAt": "2024-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "2",
+        "username": "client",
+        "password": "client123",
+        "role": "client",
+        "companyId": "example-company-id",
+        "createdAt": "2024-01-01T00:00:00.000Z"
+      }
+    ],
+    "companies": [],
+    "contacts": [],
+    "quotes": [],
+    "invoices": [],
+    "services": [],
+    "subscriptions": [],
+    "payments": [],
+    "systemSettings": null
+  },
+  "instructions": {
+    "fr": {
+      "title": "Instructions d'installation",
+      "steps": [
+        "1. Installez le CRM Webntic sur votre environnement local",
+        "2. Démarrez l'application",
+        "3. Connectez-vous avec le compte admin (admin / admin123)",
+        "4. Allez dans 'Base de données' dans le menu d'administration",
+        "5. Importez ce fichier JSON via le bouton 'Importer'",
+        "6. L'application se rechargera automatiquement",
+        "7. Modifiez les mots de passe par défaut pour la sécurité"
+      ],
+      "notes": [
+        "- Ce fichier contient un utilisateur admin et un utilisateur client de démonstration",
+        "- Vous pouvez modifier ce fichier avant l'import pour ajouter vos propres données",
+        "- Assurez-vous que le format JSON reste valide",
+        "- Pour la production, utilisez toujours des mots de passe sécurisés"
+      ]
+    },
+    "en": {
+      "title": "Installation Instructions",
+      "steps": [
+        "1. Install Webntic CRM on your local environment",
+        "2. Start the application",
+        "3. Login with admin account (admin / admin123)",
+        "4. Go to 'Database' in the administration menu",
+        "5. Import this JSON file via the 'Import' button",
+        "6. The application will reload automatically",
+        "7. Change default passwords for security"
+      ],
+      "notes": [
+        "- This file contains one admin user and one demo client user",
+        "- You can modify this file before import to add your own data",
+        "- Make sure the JSON format remains valid",
+        "- For production, always use secure passwords"
+      ]
+    }
+  }
+}
