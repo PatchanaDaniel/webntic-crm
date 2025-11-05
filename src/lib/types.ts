@@ -110,3 +110,65 @@ export interface User {
   companyId?: string
   createdAt: string
 }
+
+export interface CompanySettings {
+  name: string
+  legalName: string
+  address: string
+  city: string
+  postalCode: string
+  country: string
+  phone: string
+  email: string
+  website: string
+  taxId: string
+  logo?: string
+}
+
+export interface SMTPSettings {
+  enabled: boolean
+  host: string
+  port: number
+  secure: boolean
+  username: string
+  password: string
+  fromEmail: string
+  fromName: string
+  renewalReminderDays: number[]
+}
+
+export interface StripeSettings {
+  enabled: boolean
+  publicKey: string
+  secretKey: string
+  webhookSecret: string
+}
+
+export interface PayPalSettings {
+  enabled: boolean
+  clientId: string
+  clientSecret: string
+  mode: 'sandbox' | 'live'
+}
+
+export interface OrangeMoneySettings {
+  enabled: boolean
+  merchantId: string
+  apiKey: string
+  apiSecret: string
+}
+
+export interface WaveSettings {
+  enabled: boolean
+  apiKey: string
+  apiSecret: string
+}
+
+export interface SystemSettings {
+  company: CompanySettings
+  smtp: SMTPSettings
+  stripe: StripeSettings
+  paypal: PayPalSettings
+  orangeMoney: OrangeMoneySettings
+  wave: WaveSettings
+}

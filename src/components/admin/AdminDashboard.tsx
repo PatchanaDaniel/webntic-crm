@@ -1,20 +1,21 @@
 import { useState } from 'react'
 import { User } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { SignOut, Buildings, Users, FileText, CurrencyDollar, Package } from '@phosphor-icons/react'
+import { SignOut, Buildings, Users, FileText, CurrencyDollar, Package, Gear } from '@phosphor-icons/react'
 import CompaniesView from './CompaniesView'
 import ContactsView from './ContactsView'
 import QuotesView from './QuotesView'
 import InvoicesView from './InvoicesView'
 import ServicesView from './ServicesView'
 import DashboardOverview from './DashboardOverview'
+import SettingsView from './SettingsView'
 
 interface AdminDashboardProps {
   user: User
   onLogout: () => void
 }
 
-type View = 'dashboard' | 'companies' | 'contacts' | 'quotes' | 'invoices' | 'services'
+type View = 'dashboard' | 'companies' | 'contacts' | 'quotes' | 'invoices' | 'services' | 'settings'
 
 export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) {
   const [currentView, setCurrentView] = useState<View>('dashboard')
@@ -26,6 +27,7 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
     { id: 'quotes' as View, label: 'Devis', icon: FileText },
     { id: 'invoices' as View, label: 'Factures', icon: CurrencyDollar },
     { id: 'services' as View, label: 'Services & Offres', icon: Package },
+    { id: 'settings' as View, label: 'Réglages', icon: Gear },
   ]
 
   return (
@@ -83,6 +85,7 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
           {currentView === 'quotes' && <QuotesView />}
           {currentView === 'invoices' && <InvoicesView />}
           {currentView === 'services' && <ServicesView />}
+          {currentView === 'settings' && <SettingsView />}
         </main>
       </div>
     </div>
