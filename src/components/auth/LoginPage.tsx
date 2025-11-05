@@ -41,7 +41,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4">
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-3 text-center">
-          <div className="flex justify-center mb-2">
+          <div className="flex justify-center items-center mb-2">
             <img src={logo} alt="Webntic" className="h-16 w-auto" />
           </div>
           <CardDescription className="text-base">
