@@ -44,7 +44,6 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           <div className="flex justify-center mb-2">
             <img src={logo} alt="Webntic" className="h-16 w-auto" />
           </div>
-          <CardTitle className="text-3xl font-bold">Webntic CRM</CardTitle>
           <CardDescription className="text-base">
             Connectez-vous pour accéder à votre espace
           </CardDescription>
