@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useKV } from '@github/spark/hooks'
-import { Invoice, InvoiceItem, Company, EmailLog } from '@/lib/types'
+import { Invoice, InvoiceItem, Company, EmailLog, SystemSettings } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,11 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Plus, Pencil, Trash, MagnifyingGlass, X, PaperPlaneTilt } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
+import { sendEmail, createEmailLog } from '@/lib/email-service'
 
 export default function InvoicesView() {
   const [invoices, setInvoices] = useKV<Invoice[]>('invoices', [])
   const [companies, setCompanies] = useKV<Company[]>('companies', [])
   const [emailLogs, setEmailLogs] = useKV<EmailLog[]>('email-logs', [])
+  const [settings] = useKV<SystemSettings>('system-settings', {} as SystemSettings)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -136,6 +138,11 @@ export default function InvoicesView() {
       return
     }
 
+    if (!settings) {
+      toast.error('Les paramètres système ne sont pas disponibles')
+      return
+    }
+
     const company = companies?.find((c) => c.id === selectedInvoiceForEmail.companyId)
     if (company && company.email !== emailToSend) {
       setCompanies((current) =>
@@ -147,37 +154,62 @@ export default function InvoicesView() {
 
     setIsEmailDialogOpen(false)
 
-    toast.promise(
-      new Promise((resolve) => {
-        setTimeout(() => {
-          setInvoices((current) => 
-            (current || []).map((inv) => 
-              inv.id === selectedInvoiceForEmail.id ? { ...inv, status: 'sent' as const } : inv
-            )
+    const toastId = toast.loading(`Envoi de la facture en PDF à ${emailToSend}...`)
+
+    try {
+      const result = await sendEmail(
+        {
+          to: emailToSend,
+          subject: `Facture ${selectedInvoiceForEmail.invoiceNumber}`,
+          documentNumber: selectedInvoiceForEmail.invoiceNumber,
+          documentType: 'invoice',
+          companyName: company?.name || 'Client',
+          items: selectedInvoiceForEmail.items,
+          subtotal: selectedInvoiceForEmail.subtotal,
+          tax: selectedInvoiceForEmail.tax,
+          total: selectedInvoiceForEmail.total,
+          notes: selectedInvoiceForEmail.notes,
+        },
+        settings
+      )
+
+      if (result.success) {
+        setInvoices((current) => 
+          (current || []).map((inv) => 
+            inv.id === selectedInvoiceForEmail.id ? { ...inv, status: 'sent' as const } : inv
           )
-          
-          const emailLog: EmailLog = {
-            id: Date.now().toString(),
-            type: 'invoice',
-            documentNumber: selectedInvoiceForEmail.invoiceNumber,
-            recipientEmail: emailToSend,
-            recipientName: company?.name || 'Client inconnu',
-            subject: `Facture ${selectedInvoiceForEmail.invoiceNumber}`,
-            sentAt: new Date().toISOString(),
-            status: 'success',
-          }
-          
-          setEmailLogs((current) => [...(current || []), emailLog])
-          
-          resolve(null)
-        }, 1500)
-      }),
-      {
-        loading: `Envoi de la facture en PDF à ${emailToSend}...`,
-        success: `Facture ${selectedInvoiceForEmail.invoiceNumber} envoyée avec succès par email`,
-        error: 'Erreur lors de l\'envoi de la facture',
+        )
+        
+        const emailLog = createEmailLog(
+          selectedInvoiceForEmail.invoiceNumber,
+          'invoice',
+          emailToSend,
+          company?.name || 'Client inconnu',
+          'success'
+        )
+        
+        setEmailLogs((current) => [...(current || []), emailLog])
+        
+        toast.success(`Facture ${selectedInvoiceForEmail.invoiceNumber} envoyée avec succès par email`, { id: toastId })
+      } else {
+        throw new Error(result.error || 'Erreur inconnue')
       }
-    )
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erreur lors de l\'envoi'
+      
+      const emailLog = createEmailLog(
+        selectedInvoiceForEmail.invoiceNumber,
+        'invoice',
+        emailToSend,
+        company?.name || 'Client inconnu',
+        'failed',
+        errorMessage
+      )
+      
+      setEmailLogs((current) => [...(current || []), emailLog])
+      
+      toast.error(errorMessage, { id: toastId })
+    }
   }
 
   const addItem = () => {

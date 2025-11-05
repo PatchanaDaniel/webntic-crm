@@ -20,21 +20,14 @@ export default function EmailLogsView() {
         <p className="text-muted-foreground">Consultez l'historique de tous les emails envoyés</p>
       </div>
 
-      <Alert className="bg-amber-50 border-amber-300">
-        <EnvelopeSimple className="h-4 w-4 text-amber-600" weight="fill" />
-        <AlertTitle className="text-amber-900 font-semibold">⚠️ Mode Simulation - Emails NON Envoyés</AlertTitle>
-        <AlertDescription className="text-amber-800 space-y-2">
-          <p className="font-medium">
-            Les emails listés ci-dessous sont uniquement simulés. Aucun email réel n'est envoyé aux destinataires.
+      <Alert className="bg-blue-50 border-blue-300">
+        <EnvelopeSimple className="h-4 w-4 text-blue-600" weight="fill" />
+        <AlertTitle className="text-blue-900 font-semibold">📧 Journal des Emails Envoyés</AlertTitle>
+        <AlertDescription className="text-blue-800">
+          <p>
+            Ce journal enregistre tous les emails envoyés depuis l'application (devis et factures). 
+            Assurez-vous de configurer correctement vos paramètres SMTP dans <strong>Réglages → SMTP & Rappels</strong> pour un envoi optimal.
           </p>
-          <p className="text-sm">
-            Cette application est une démonstration front-end. Pour envoyer de vrais emails, vous devez :
-          </p>
-          <ul className="text-sm list-disc ml-5 space-y-1">
-            <li>Configurer un serveur SMTP dans les Réglages → SMTP & Rappels</li>
-            <li>Implémenter un backend Node.js avec nodemailer ou un service comme SendGrid, Mailgun, AWS SES</li>
-            <li>Créer une API pour envoyer les emails depuis le serveur (les emails ne peuvent pas être envoyés directement depuis le navigateur)</li>
-          </ul>
         </AlertDescription>
       </Alert>
 

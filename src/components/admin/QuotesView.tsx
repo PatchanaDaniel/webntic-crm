@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useKV } from '@github/spark/hooks'
-import { Quote, QuoteItem, Company, EmailLog } from '@/lib/types'
+import { Quote, QuoteItem, Company, EmailLog, SystemSettings } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,11 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Plus, Pencil, Trash, MagnifyingGlass, X, PaperPlaneTilt } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
+import { sendEmail, createEmailLog } from '@/lib/email-service'
 
 export default function QuotesView() {
   const [quotes, setQuotes] = useKV<Quote[]>('quotes', [])
   const [companies, setCompanies] = useKV<Company[]>('companies', [])
   const [emailLogs, setEmailLogs] = useKV<EmailLog[]>('email-logs', [])
+  const [settings] = useKV<SystemSettings>('system-settings', {} as SystemSettings)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingQuote, setEditingQuote] = useState<Quote | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -130,6 +132,11 @@ export default function QuotesView() {
       return
     }
 
+    if (!settings) {
+      toast.error('Les paramètres système ne sont pas disponibles')
+      return
+    }
+
     const company = companies?.find((c) => c.id === selectedQuoteForEmail.companyId)
     if (company && company.email !== emailToSend) {
       setCompanies((current) =>
@@ -141,37 +148,62 @@ export default function QuotesView() {
 
     setIsEmailDialogOpen(false)
 
-    toast.promise(
-      new Promise((resolve) => {
-        setTimeout(() => {
-          setQuotes((current) => 
-            (current || []).map((q) => 
-              q.id === selectedQuoteForEmail.id ? { ...q, status: 'sent' as const } : q
-            )
+    const toastId = toast.loading(`Envoi du devis en PDF à ${emailToSend}...`)
+
+    try {
+      const result = await sendEmail(
+        {
+          to: emailToSend,
+          subject: `Devis ${selectedQuoteForEmail.quoteNumber}`,
+          documentNumber: selectedQuoteForEmail.quoteNumber,
+          documentType: 'quote',
+          companyName: company?.name || 'Client',
+          items: selectedQuoteForEmail.items,
+          subtotal: selectedQuoteForEmail.subtotal,
+          tax: selectedQuoteForEmail.tax,
+          total: selectedQuoteForEmail.total,
+          notes: selectedQuoteForEmail.notes,
+        },
+        settings
+      )
+
+      if (result.success) {
+        setQuotes((current) => 
+          (current || []).map((q) => 
+            q.id === selectedQuoteForEmail.id ? { ...q, status: 'sent' as const } : q
           )
-          
-          const emailLog: EmailLog = {
-            id: Date.now().toString(),
-            type: 'quote',
-            documentNumber: selectedQuoteForEmail.quoteNumber,
-            recipientEmail: emailToSend,
-            recipientName: company?.name || 'Client inconnu',
-            subject: `Devis ${selectedQuoteForEmail.quoteNumber}`,
-            sentAt: new Date().toISOString(),
-            status: 'success',
-          }
-          
-          setEmailLogs((current) => [...(current || []), emailLog])
-          
-          resolve(null)
-        }, 1500)
-      }),
-      {
-        loading: `Envoi du devis en PDF à ${emailToSend}...`,
-        success: `Devis ${selectedQuoteForEmail.quoteNumber} envoyé avec succès par email`,
-        error: 'Erreur lors de l\'envoi du devis',
+        )
+        
+        const emailLog = createEmailLog(
+          selectedQuoteForEmail.quoteNumber,
+          'quote',
+          emailToSend,
+          company?.name || 'Client inconnu',
+          'success'
+        )
+        
+        setEmailLogs((current) => [...(current || []), emailLog])
+        
+        toast.success(`Devis ${selectedQuoteForEmail.quoteNumber} envoyé avec succès par email`, { id: toastId })
+      } else {
+        throw new Error(result.error || 'Erreur inconnue')
       }
-    )
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erreur lors de l\'envoi'
+      
+      const emailLog = createEmailLog(
+        selectedQuoteForEmail.quoteNumber,
+        'quote',
+        emailToSend,
+        company?.name || 'Client inconnu',
+        'failed',
+        errorMessage
+      )
+      
+      setEmailLogs((current) => [...(current || []), emailLog])
+      
+      toast.error(errorMessage, { id: toastId })
+    }
   }
 
   const addItem = () => {
