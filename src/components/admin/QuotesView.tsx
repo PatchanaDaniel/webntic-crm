@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useKV } from '@github/spark/hooks'
-import { Quote, QuoteItem, Company, EmailLog, SystemSettings } from '@/lib/types'
+import { Quote, QuoteItem, Company, EmailLog, SystemSettings, EmailTemplate } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -17,12 +17,14 @@ export default function QuotesView() {
   const [companies, setCompanies] = useKV<Company[]>('companies', [])
   const [emailLogs, setEmailLogs] = useKV<EmailLog[]>('email-logs', [])
   const [settings] = useKV<SystemSettings>('system-settings', {} as SystemSettings)
+  const [templates] = useKV<EmailTemplate[]>('email-templates', [])
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingQuote, setEditingQuote] = useState<Quote | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false)
   const [selectedQuoteForEmail, setSelectedQuoteForEmail] = useState<Quote | null>(null)
   const [emailToSend, setEmailToSend] = useState('')
+  const [selectedTemplateId, setSelectedTemplateId] = useState('')
 
   const [formData, setFormData] = useState<Omit<Quote, 'id' | 'createdAt' | 'quoteNumber' | 'subtotal' | 'tax' | 'total'>>({
     companyId: '',
@@ -119,8 +121,13 @@ export default function QuotesView() {
       toast.error('Client introuvable')
       return
     }
+    
+    const quoteTemplates = templates?.filter((t) => t.type === 'quote') || []
+    const defaultTemplate = quoteTemplates.find((t) => t.isDefault)
+    
     setSelectedQuoteForEmail(quote)
     setEmailToSend(company.email)
+    setSelectedTemplateId(defaultTemplate?.id || '')
     setIsEmailDialogOpen(true)
   }
 
@@ -145,16 +152,26 @@ export default function QuotesView() {
         )
       )
     }
+    
+    const selectedTemplate = templates?.find((t) => t.id === selectedTemplateId)
 
     setIsEmailDialogOpen(false)
 
     const toastId = toast.loading(`Envoi du devis en PDF à ${emailToSend}...`)
 
     try {
+      const subject = selectedTemplate 
+        ? selectedTemplate.subject
+            .replace('{QUOTE_NUMBER}', selectedQuoteForEmail.quoteNumber)
+            .replace('{COMPANY_NAME}', company?.name || 'Client')
+            .replace('{TOTAL}', selectedQuoteForEmail.total.toFixed(2))
+            .replace('{DATE}', new Date().toLocaleDateString('fr-FR'))
+        : `Devis ${selectedQuoteForEmail.quoteNumber}`
+      
       const result = await sendEmail(
         {
           to: emailToSend,
-          subject: `Devis ${selectedQuoteForEmail.quoteNumber}`,
+          subject,
           documentNumber: selectedQuoteForEmail.quoteNumber,
           documentType: 'quote',
           companyName: company?.name || 'Client',
@@ -163,6 +180,7 @@ export default function QuotesView() {
           tax: selectedQuoteForEmail.tax,
           total: selectedQuoteForEmail.total,
           notes: selectedQuoteForEmail.notes,
+          template: selectedTemplate,
         },
         settings
       )
@@ -488,7 +506,7 @@ export default function QuotesView() {
               </p>
             </div>
             <p className="text-sm text-muted-foreground">
-              Vérifiez l'adresse email du client avant de simuler l'envoi du devis en PDF.
+              Vérifiez l'adresse email du client et choisissez un template avant de simuler l'envoi du devis en PDF.
             </p>
             <div className="space-y-2">
               <Label htmlFor="email-to-send">Adresse email du client</Label>
@@ -501,6 +519,24 @@ export default function QuotesView() {
               />
               <p className="text-xs text-muted-foreground">
                 Si vous modifiez l'email, il sera également mis à jour dans la fiche client.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email-template">Template d'email</Label>
+              <Select value={selectedTemplateId} onValueChange={setSelectedTemplateId}>
+                <SelectTrigger id="email-template">
+                  <SelectValue placeholder="Sélectionner un template" />
+                </SelectTrigger>
+                <SelectContent>
+                  {templates?.filter((t) => t.type === 'quote').map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name} {template.isDefault && '(Défaut)'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Le template personnalise l'apparence et le contenu de l'email envoyé.
               </p>
             </div>
           </div>

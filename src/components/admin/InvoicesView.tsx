@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useKV } from '@github/spark/hooks'
-import { Invoice, InvoiceItem, Company, EmailLog, SystemSettings } from '@/lib/types'
+import { Invoice, InvoiceItem, Company, EmailLog, SystemSettings, EmailTemplate } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -17,12 +17,14 @@ export default function InvoicesView() {
   const [companies, setCompanies] = useKV<Company[]>('companies', [])
   const [emailLogs, setEmailLogs] = useKV<EmailLog[]>('email-logs', [])
   const [settings] = useKV<SystemSettings>('system-settings', {} as SystemSettings)
+  const [templates] = useKV<EmailTemplate[]>('email-templates', [])
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false)
   const [selectedInvoiceForEmail, setSelectedInvoiceForEmail] = useState<Invoice | null>(null)
   const [emailToSend, setEmailToSend] = useState('')
+  const [selectedTemplateId, setSelectedTemplateId] = useState('')
 
   const [formData, setFormData] = useState<Omit<Invoice, 'id' | 'createdAt' | 'invoiceNumber' | 'subtotal' | 'tax' | 'total'>>({
     companyId: '',
@@ -125,8 +127,13 @@ export default function InvoicesView() {
       toast.error('Client introuvable')
       return
     }
+    
+    const invoiceTemplates = templates?.filter((t) => t.type === 'invoice') || []
+    const defaultTemplate = invoiceTemplates.find((t) => t.isDefault)
+    
     setSelectedInvoiceForEmail(invoice)
     setEmailToSend(company.email)
+    setSelectedTemplateId(defaultTemplate?.id || '')
     setIsEmailDialogOpen(true)
   }
 
@@ -151,16 +158,26 @@ export default function InvoicesView() {
         )
       )
     }
+    
+    const selectedTemplate = templates?.find((t) => t.id === selectedTemplateId)
 
     setIsEmailDialogOpen(false)
 
     const toastId = toast.loading(`Envoi de la facture en PDF à ${emailToSend}...`)
 
     try {
+      const subject = selectedTemplate 
+        ? selectedTemplate.subject
+            .replace('{INVOICE_NUMBER}', selectedInvoiceForEmail.invoiceNumber)
+            .replace('{COMPANY_NAME}', company?.name || 'Client')
+            .replace('{TOTAL}', selectedInvoiceForEmail.total.toFixed(2))
+            .replace('{DATE}', new Date().toLocaleDateString('fr-FR'))
+        : `Facture ${selectedInvoiceForEmail.invoiceNumber}`
+      
       const result = await sendEmail(
         {
           to: emailToSend,
-          subject: `Facture ${selectedInvoiceForEmail.invoiceNumber}`,
+          subject,
           documentNumber: selectedInvoiceForEmail.invoiceNumber,
           documentType: 'invoice',
           companyName: company?.name || 'Client',
@@ -169,6 +186,7 @@ export default function InvoicesView() {
           tax: selectedInvoiceForEmail.tax,
           total: selectedInvoiceForEmail.total,
           notes: selectedInvoiceForEmail.notes,
+          template: selectedTemplate,
         },
         settings
       )
@@ -523,7 +541,7 @@ export default function InvoicesView() {
               </p>
             </div>
             <p className="text-sm text-muted-foreground">
-              Vérifiez l'adresse email du client avant de simuler l'envoi de la facture en PDF.
+              Vérifiez l'adresse email du client et choisissez un template avant de simuler l'envoi de la facture en PDF.
             </p>
             <div className="space-y-2">
               <Label htmlFor="email-to-send">Adresse email du client</Label>
@@ -536,6 +554,24 @@ export default function InvoicesView() {
               />
               <p className="text-xs text-muted-foreground">
                 Si vous modifiez l'email, il sera également mis à jour dans la fiche client.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email-template">Template d'email</Label>
+              <Select value={selectedTemplateId} onValueChange={setSelectedTemplateId}>
+                <SelectTrigger id="email-template">
+                  <SelectValue placeholder="Sélectionner un template" />
+                </SelectTrigger>
+                <SelectContent>
+                  {templates?.filter((t) => t.type === 'invoice').map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name} {template.isDefault && '(Défaut)'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Le template personnalise l'apparence et le contenu de l'email envoyé.
               </p>
             </div>
           </div>

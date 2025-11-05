@@ -1,4 +1,4 @@
-import { SystemSettings, EmailLog } from './types'
+import { SystemSettings, EmailLog, EmailTemplate } from './types'
 
 interface EmailPayload {
   to: string
@@ -11,6 +11,7 @@ interface EmailPayload {
   tax: number
   total: number
   notes?: string
+  template?: EmailTemplate
 }
 
 export async function sendEmail(
@@ -104,6 +105,40 @@ export async function sendEmail(
 }
 
 function generateEmailHTML(payload: EmailPayload): string {
+  const template = payload.template
+  
+  const gradientStart = template?.headerGradientStart || '#667eea'
+  const gradientEnd = template?.headerGradientEnd || '#764ba2'
+  const buttonColor = template?.buttonColor || '#667eea'
+  const title = template?.title || (payload.documentType === 'quote' ? 'Nouveau Devis' : 'Nouvelle Facture')
+  
+  const greeting = (template?.greeting || 'Bonjour {COMPANY_NAME},')
+    .replace('{COMPANY_NAME}', payload.companyName)
+    .replace('{QUOTE_NUMBER}', payload.documentNumber)
+    .replace('{INVOICE_NUMBER}', payload.documentNumber)
+    .replace('{TOTAL}', payload.total.toFixed(2))
+    .replace('{DATE}', new Date().toLocaleDateString('fr-FR'))
+  
+  const bodyText = (template?.bodyText || (payload.documentType === 'quote' 
+    ? 'Veuillez trouver ci-dessous le détail de votre devis :' 
+    : 'Veuillez trouver ci-dessous le détail de votre facture :'))
+    .replace('{COMPANY_NAME}', payload.companyName)
+    .replace('{QUOTE_NUMBER}', payload.documentNumber)
+    .replace('{INVOICE_NUMBER}', payload.documentNumber)
+    .replace('{TOTAL}', payload.total.toFixed(2))
+    .replace('{DATE}', new Date().toLocaleDateString('fr-FR'))
+  
+  const footerText = (template?.footerText || (payload.documentType === 'quote'
+    ? 'Si vous avez des questions concernant ce devis, n\'hésitez pas à nous contacter.\n\nCordialement,\nL\'équipe Webntic'
+    : 'Merci pour votre confiance.\n\nCordialement,\nL\'équipe Webntic'))
+    .replace('{COMPANY_NAME}', payload.companyName)
+    .replace('{QUOTE_NUMBER}', payload.documentNumber)
+    .replace('{INVOICE_NUMBER}', payload.documentNumber)
+    .replace('{TOTAL}', payload.total.toFixed(2))
+    .replace('{DATE}', new Date().toLocaleDateString('fr-FR'))
+  
+  const showNotes = template?.showNotes !== false
+  
   const itemsHTML = payload.items
     .map(
       (item) => `
@@ -126,9 +161,9 @@ function generateEmailHTML(payload: EmailPayload): string {
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f9fafb;">
   <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
-    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px 20px; text-align: center;">
+    <div style="background: linear-gradient(135deg, ${gradientStart} 0%, ${gradientEnd} 100%); padding: 40px 20px; text-align: center;">
       <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 700;">
-        ${payload.documentType === 'quote' ? 'Nouveau Devis' : 'Nouvelle Facture'}
+        ${title}
       </h1>
       <p style="color: #e0e7ff; margin: 10px 0 0 0; font-size: 16px;">
         ${payload.documentNumber}
@@ -136,16 +171,12 @@ function generateEmailHTML(payload: EmailPayload): string {
     </div>
     
     <div style="padding: 40px 30px;">
-      <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-        Bonjour <strong>${payload.companyName}</strong>,
+      <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0; white-space: pre-line;">
+        ${greeting}
       </p>
       
-      <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 30px 0;">
-        ${
-          payload.documentType === 'quote'
-            ? 'Veuillez trouver ci-dessous le détail de votre devis :'
-            : 'Veuillez trouver ci-dessous le détail de votre facture :'
-        }
+      <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 30px 0; white-space: pre-line;">
+        ${bodyText}
       </p>
       
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px;">
@@ -173,12 +204,12 @@ function generateEmailHTML(payload: EmailPayload): string {
         </div>
         <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 2px solid #e5e7eb;">
           <span style="color: #374151; font-size: 18px; font-weight: 700;">Total TTC :</span>
-          <span style="color: #667eea; font-size: 20px; font-weight: 700;">${payload.total.toFixed(2)} €</span>
+          <span style="color: ${buttonColor}; font-size: 20px; font-weight: 700;">${payload.total.toFixed(2)} €</span>
         </div>
       </div>
       
       ${
-        payload.notes
+        showNotes && payload.notes
           ? `
       <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin-bottom: 30px; border-radius: 4px;">
         <p style="color: #92400e; font-size: 14px; margin: 0; font-weight: 600;">📝 Notes :</p>
@@ -188,14 +219,8 @@ function generateEmailHTML(payload: EmailPayload): string {
           : ''
       }
       
-      <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 0;">
-        Si vous avez des questions concernant ${payload.documentType === 'quote' ? 'ce devis' : 'cette facture'}, 
-        n'hésitez pas à nous contacter.
-      </p>
-      
-      <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 20px 0 0 0;">
-        Cordialement,<br>
-        <strong style="color: #374151;">L'équipe Webntic</strong>
+      <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 0; white-space: pre-line;">
+        ${footerText}
       </p>
     </div>
     

@@ -184,3 +184,23 @@ export interface EmailLog {
   status: 'success' | 'failed'
   errorMessage?: string
 }
+
+export interface EmailTemplate {
+  id: string
+  name: string
+  type: 'quote' | 'invoice'
+  subject: string
+  headerColor: string
+  headerGradientStart: string
+  headerGradientEnd: string
+  title: string
+  greeting: string
+  bodyText: string
+  footerText: string
+  showNotes: boolean
+  showCompanyInfo: boolean
+  buttonColor: string
+  isDefault: boolean
+  createdAt: string
+  updatedAt: string
+}
