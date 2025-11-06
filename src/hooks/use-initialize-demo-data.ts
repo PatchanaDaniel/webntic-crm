@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
-import { useKV } from '@github/spark/hooks'
+import { useLocalStorage } from './use-local-storage'
 import { User } from '@/lib/types'
 
 export function useInitializeDemoData() {
-  const [users, setUsers] = useKV<User[]>('users', [])
+  const [users, setUsers] = useLocalStorage<User[]>('users', [])
 
   useEffect(() => {
     if (!users || users.length === 0) {

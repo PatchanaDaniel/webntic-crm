@@ -1,4 +1,4 @@
-import { useKV } from '@github/spark/hooks'
+import { useLocalStorage } from './hooks/use-local-storage'
 import { User } from './lib/types'
 import LoginPage from './components/auth/LoginPage'
 import AdminDashboard from './components/admin/AdminDashboard'
@@ -8,7 +8,7 @@ import { useInitializeDemoData } from './hooks/use-initialize-demo-data'
 
 function App() {
   useInitializeDemoData()
-  const [currentUser, setCurrentUser] = useKV<User | null>('current-user', null)
+  const [currentUser, setCurrentUser] = useLocalStorage<User | null>('current-user', null)
 
   const handleLogin = (user: User) => {
     setCurrentUser(user)
